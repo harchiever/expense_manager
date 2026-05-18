@@ -222,6 +222,12 @@ function render() {
 // ==================== CHARTS ====================
 
 function initCharts() {
+  // Wait for Chart.js to be available
+  if (typeof Chart === 'undefined') {
+    waitForChart(initCharts);
+    return;
+  }
+  
   const isDark = document.documentElement.classList.contains('dark');
   const textColor = isDark ? '#d8b4fe' : '#6b7280';
 
@@ -330,12 +336,29 @@ function getLast7Days() {
 
 // ==================== INIT ====================
 
+function waitForChart(callback, maxAttempts = 50) {
+  let attempts = 0;
+  const check = () => {
+    attempts++;
+    if (typeof Chart !== 'undefined') {
+      callback();
+    } else if (attempts < maxAttempts) {
+      setTimeout(check, 100);
+    } else {
+      console.error('Chart.js failed to load');
+    }
+  };
+  check();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Apply saved theme
   if (localStorage.getItem('theme') === 'dark') {
     document.documentElement.classList.add('dark');
-    document.getElementById('sunIcon').classList.add('hidden');
-    document.getElementById('moonIcon').classList.remove('hidden');
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
+    if (sunIcon) sunIcon.classList.add('hidden');
+    if (moonIcon) moonIcon.classList.remove('hidden');
   }
 
   // Check if user logged in
@@ -344,9 +367,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Event listeners
-  document.getElementById('authForm').onsubmit = handleAuth;
-  document.getElementById('expForm').onsubmit = handleExpenseSubmit;
-  document.getElementById('expenseModal').onclick = (e) => {
-    if (e.target.id === 'expenseModal') closeModal();
-  };
+  const authForm = document.getElementById('authForm');
+  const expForm = document.getElementById('expForm');
+  const expenseModal = document.getElementById('expenseModal');
+  
+  if (authForm) authForm.onsubmit = handleAuth;
+  if (expForm) expForm.onsubmit = handleExpenseSubmit;
+  if (expenseModal) {
+    expenseModal.onclick = (e) => {
+      if (e.target.id === 'expenseModal') closeModal();
+    };
+  }
 });
