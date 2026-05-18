@@ -222,6 +222,12 @@ function render() {
 // ==================== CHARTS ====================
 
 function initCharts() {
+  if (typeof Chart === 'undefined') {
+    console.log('[v0] Chart.js not loaded yet, retrying...');
+    setTimeout(initCharts, 100);
+    return;
+  }
+  
   const isDark = document.documentElement.classList.contains('dark');
   const textColor = isDark ? '#d8b4fe' : '#6b7280';
 
