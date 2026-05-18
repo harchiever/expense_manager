@@ -1,0 +1,8 @@
+{
+  "name": "expense-manager",
+  "version": "1.0.0",
+  "description": "Expensify - Track Your Spending",
+  "scripts": {
+    "dev": "npx serve -l 3000"
+  }
+}
