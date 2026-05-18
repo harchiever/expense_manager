@@ -10,6 +10,153 @@ const categories = {
 let pieChart, barChart;
 let currentTab = 'login';
 
+// ==================== BUDGET FUNCTIONS ====================
+
+function getBudget() {
+  const user = JSON.parse(localStorage.getItem('currentUser'));
+  if (!user) return { monthly: 0, categories: {} };
+  return JSON.parse(localStorage.getItem('budget_' + user.email) || '{"monthly":0,"categories":{}}');
+}
+
+function saveBudget(budget) {
+  const user = JSON.parse(localStorage.getItem('currentUser'));
+  if (user) {
+    localStorage.setItem('budget_' + user.email, JSON.stringify(budget));
+  }
+}
+
+function openBudgetModal() {
+  const budget = getBudget();
+  document.getElementById('budgetMonthly').value = budget.monthly || '';
+  document.getElementById('budgetFood').value = budget.categories.food || '';
+  document.getElementById('budgetTravel').value = budget.categories.travel || '';
+  document.getElementById('budgetBills').value = budget.categories.bills || '';
+  document.getElementById('budgetShopping').value = budget.categories.shopping || '';
+  document.getElementById('budgetSports').value = budget.categories.sports || '';
+  document.getElementById('budgetModal').classList.add('active');
+}
+
+function closeBudgetModal() {
+  document.getElementById('budgetModal').classList.remove('active');
+}
+
+function handleBudgetSubmit(e) {
+  e.preventDefault();
+  const budget = {
+    monthly: parseFloat(document.getElementById('budgetMonthly').value) || 0,
+    categories: {
+      food: parseFloat(document.getElementById('budgetFood').value) || 0,
+      travel: parseFloat(document.getElementById('budgetTravel').value) || 0,
+      bills: parseFloat(document.getElementById('budgetBills').value) || 0,
+      shopping: parseFloat(document.getElementById('budgetShopping').value) || 0,
+      sports: parseFloat(document.getElementById('budgetSports').value) || 0
+    }
+  };
+  saveBudget(budget);
+  closeBudgetModal();
+  renderBudget();
+}
+
+function renderBudget() {
+  const budget = getBudget();
+  const expenses = getExpenses();
+  
+  // Calculate monthly spending
+  const now = new Date();
+  const monthly = expenses.filter(e => {
+    const d = new Date(e.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  });
+  
+  const totalSpent = monthly.reduce((sum, e) => sum + e.amt, 0);
+  const monthlyBudget = budget.monthly || 0;
+  const monthlyRemaining = monthlyBudget - totalSpent;
+  const monthlyPercent = monthlyBudget > 0 ? Math.min((totalSpent / monthlyBudget) * 100, 100) : 0;
+  
+  // Update monthly budget display
+  document.getElementById('monthlyBudgetDisplay').textContent = '₹' + monthlyBudget.toLocaleString('en-IN');
+  document.getElementById('monthlySpentDisplay').textContent = 'Spent: ₹' + totalSpent.toLocaleString('en-IN');
+  document.getElementById('monthlyRemainingDisplay').textContent = 'Remaining: ₹' + Math.max(monthlyRemaining, 0).toLocaleString('en-IN');
+  
+  // Update progress bar
+  const progressBar = document.getElementById('monthlyProgressBar');
+  progressBar.style.width = monthlyPercent + '%';
+  
+  // Color based on percentage
+  if (monthlyPercent >= 100) {
+    progressBar.className = 'h-full rounded-full bg-red-500 transition-all duration-500';
+  } else if (monthlyPercent >= 80) {
+    progressBar.className = 'h-full rounded-full bg-orange-500 transition-all duration-500';
+  } else {
+    progressBar.className = 'h-full rounded-full bg-purple-500 transition-all duration-500';
+  }
+  
+  // Show warning if near or over budget
+  const warningEl = document.getElementById('monthlyWarning');
+  const warningText = document.getElementById('monthlyWarningText');
+  
+  if (monthlyBudget > 0 && monthlyPercent >= 80) {
+    warningEl.classList.remove('hidden');
+    if (monthlyPercent >= 100) {
+      warningText.textContent = 'Budget exceeded by ₹' + Math.abs(monthlyRemaining).toLocaleString('en-IN') + '!';
+    } else {
+      warningText.textContent = 'Warning: ' + monthlyPercent.toFixed(0) + '% of budget used. Only ₹' + monthlyRemaining.toLocaleString('en-IN') + ' remaining!';
+    }
+  } else {
+    warningEl.classList.add('hidden');
+  }
+  
+  // Render category budgets
+  const categoryTotals = { food: 0, travel: 0, bills: 0, shopping: 0, sports: 0 };
+  monthly.forEach(e => {
+    if (categoryTotals[e.cat] !== undefined) categoryTotals[e.cat] += e.amt;
+  });
+  
+  const categoryBudgetsEl = document.getElementById('categoryBudgets');
+  categoryBudgetsEl.innerHTML = Object.keys(categories).map(cat => {
+    const catBudget = budget.categories[cat] || 0;
+    const catSpent = categoryTotals[cat];
+    const catRemaining = catBudget - catSpent;
+    const catPercent = catBudget > 0 ? Math.min((catSpent / catBudget) * 100, 100) : 0;
+    const catInfo = categories[cat];
+    
+    let statusClass = 'bg-purple-500';
+    let warningHtml = '';
+    
+    if (catBudget > 0) {
+      if (catPercent >= 100) {
+        statusClass = 'bg-red-500';
+        warningHtml = `<span class="text-xs text-red-500 font-medium">Over by ₹${Math.abs(catRemaining).toLocaleString('en-IN')}</span>`;
+      } else if (catPercent >= 80) {
+        statusClass = 'bg-orange-500';
+        warningHtml = `<span class="text-xs text-orange-500 font-medium">Near limit!</span>`;
+      }
+    }
+    
+    return `
+      <div class="p-4 rounded-xl border border-gray-100 dark:border-gray-700 hover:shadow-md transition-all">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:${catInfo.bg}">
+            <span style="color:${catInfo.color};font-size:18px">${catInfo.icon}</span>
+          </div>
+          <div class="flex-1">
+            <p class="font-medium text-gray-800">${catInfo.label}</p>
+            <p class="text-xs text-gray-500">Budget: ₹${catBudget.toLocaleString('en-IN')}</p>
+          </div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden mb-2">
+          <div class="h-full rounded-full ${statusClass} transition-all duration-500" style="width: ${catPercent}%"></div>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-gray-500">₹${catSpent.toLocaleString('en-IN')} / ₹${catBudget.toLocaleString('en-IN')}</span>
+          <span class="text-xs text-gray-600 font-medium">${catPercent.toFixed(0)}%</span>
+        </div>
+        ${warningHtml ? `<div class="mt-2">${warningHtml}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
 // ==================== AUTH FUNCTIONS ====================
 
 function showTab(tab) {
@@ -86,6 +233,7 @@ function startApp() {
   document.getElementById('mainApp').classList.remove('hidden');
   initCharts();
   render();
+  renderBudget();
 }
 
 // ==================== THEME ====================
@@ -158,6 +306,7 @@ function handleExpenseSubmit(e) {
   closeModal();
   render();
   updateCharts();
+  renderBudget();
 }
 
 function deleteExpense(id) {
@@ -165,6 +314,7 @@ function deleteExpense(id) {
   saveExpenses(getExpenses().filter(e => e.id !== id));
   render();
   updateCharts();
+  renderBudget();
 }
 
 // ==================== RENDER ====================
@@ -370,12 +520,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const authForm = document.getElementById('authForm');
   const expForm = document.getElementById('expForm');
   const expenseModal = document.getElementById('expenseModal');
+  const budgetForm = document.getElementById('budgetForm');
+  const budgetModal = document.getElementById('budgetModal');
   
   if (authForm) authForm.onsubmit = handleAuth;
   if (expForm) expForm.onsubmit = handleExpenseSubmit;
+  if (budgetForm) budgetForm.onsubmit = handleBudgetSubmit;
   if (expenseModal) {
     expenseModal.onclick = (e) => {
       if (e.target.id === 'expenseModal') closeModal();
+    };
+  }
+  if (budgetModal) {
+    budgetModal.onclick = (e) => {
+      if (e.target.id === 'budgetModal') closeBudgetModal();
     };
   }
 });
