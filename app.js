@@ -61,6 +61,15 @@ function renderBudget() {
   const budget = getBudget();
   const expenses = getExpenses();
   
+  // Check if budget elements exist
+  const monthlyBudgetDisplay = document.getElementById('monthlyBudgetDisplay');
+  const monthlySpentDisplay = document.getElementById('monthlySpentDisplay');
+  const monthlyRemainingDisplay = document.getElementById('monthlyRemainingDisplay');
+  const progressBar = document.getElementById('monthlyProgressBar');
+  const categoryBudgetsEl = document.getElementById('categoryBudgets');
+  
+  if (!monthlyBudgetDisplay || !progressBar || !categoryBudgetsEl) return;
+  
   // Calculate monthly spending
   const now = new Date();
   const monthly = expenses.filter(e => {
@@ -74,12 +83,11 @@ function renderBudget() {
   const monthlyPercent = monthlyBudget > 0 ? Math.min((totalSpent / monthlyBudget) * 100, 100) : 0;
   
   // Update monthly budget display
-  document.getElementById('monthlyBudgetDisplay').textContent = '₹' + monthlyBudget.toLocaleString('en-IN');
-  document.getElementById('monthlySpentDisplay').textContent = 'Spent: ₹' + totalSpent.toLocaleString('en-IN');
-  document.getElementById('monthlyRemainingDisplay').textContent = 'Remaining: ₹' + Math.max(monthlyRemaining, 0).toLocaleString('en-IN');
+  monthlyBudgetDisplay.textContent = '₹' + monthlyBudget.toLocaleString('en-IN');
+  monthlySpentDisplay.textContent = 'Spent: ₹' + totalSpent.toLocaleString('en-IN');
+  monthlyRemainingDisplay.textContent = 'Remaining: ₹' + Math.max(monthlyRemaining, 0).toLocaleString('en-IN');
   
   // Update progress bar
-  const progressBar = document.getElementById('monthlyProgressBar');
   progressBar.style.width = monthlyPercent + '%';
   
   // Color based on percentage
@@ -112,7 +120,6 @@ function renderBudget() {
     if (categoryTotals[e.cat] !== undefined) categoryTotals[e.cat] += e.amt;
   });
   
-  const categoryBudgetsEl = document.getElementById('categoryBudgets');
   categoryBudgetsEl.innerHTML = Object.keys(categories).map(cat => {
     const catBudget = budget.categories[cat] || 0;
     const catSpent = categoryTotals[cat];
