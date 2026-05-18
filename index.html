@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expensify - Track Your Spending</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-6">
+    <div class="card p-8 w-full max-w-md">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-800">Welcome to Expensify</h1>
+        <p class="text-gray-500 mt-2">Track your expenses effortlessly</p>
+      </div>
+      
+      <div id="authTabs" class="flex mb-6 bg-purple-50 rounded-xl p-1">
+        <button onclick="showTab('login')" id="loginTab" class="flex-1 py-2 rounded-lg font-medium text-purple-600 bg-white shadow-sm">Login</button>
+        <button onclick="showTab('signup')" id="signupTab" class="flex-1 py-2 rounded-lg font-medium text-gray-500">Sign Up</button>
+      </div>
+      
+      <form id="authForm" class="space-y-4">
+        <div id="nameField" class="hidden">
+          <input type="text" id="authName" placeholder="Full Name" class="input-field">
+        </div>
+        <input type="email" id="authEmail" placeholder="Email address" class="input-field" required>
+        <input type="password" id="authPassword" placeholder="Password" class="input-field" required>
+        <button type="submit" class="btn-primary w-full" id="authSubmit">Login</button>
+      </form>
+      
+      <div class="flex items-center my-6">
+        <div class="flex-1 h-px bg-gray-200"></div>
+        <span class="px-4 text-sm text-gray-400">or continue with</span>
+        <div class="flex-1 h-px bg-gray-200"></div>
+      </div>
+      
+      <button onclick="googleSignIn()" class="btn-google w-full">
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Continue with Google
+      </button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="mainApp" class="hidden">
+    <header class="px-6 py-6 lg:px-12">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <h1 class="text-xl font-semibold text-gray-800">Expensify</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="userDisplay" class="text-sm text-gray-600 hidden sm:block"></span>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl hover:bg-purple-100">
+            <svg id="sunIcon" class="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <svg id="moonIcon" class="w-5 h-5 text-gray-600 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+          </button>
+          <button onclick="openModal()" class="btn-primary flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span class="hidden sm:inline">Add</span>
+          </button>
+          <button onclick="logout()" class="btn-secondary">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-6 pb-12 lg:px-12">
+      <div class="max-w-6xl mx-auto space-y-8">
+        <!-- Summary Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="card p-6">
+            <p class="text-gray-500 text-sm mb-2">Total Expenses</p>
+            <p id="totalAmount" class="text-3xl font-bold text-gray-800">₹0</p>
+            <p class="text-gray-400 text-sm mt-1">This month</p>
+          </div>
+          <div class="card p-6">
+            <p class="text-gray-500 text-sm mb-2">Transactions</p>
+            <p id="totalCount" class="text-3xl font-bold text-gray-800">0</p>
+            <p class="text-gray-400 text-sm mt-1">Total</p>
+          </div>
+          <div class="card p-6">
+            <p class="text-gray-500 text-sm mb-2">Average</p>
+            <p id="avgAmount" class="text-3xl font-bold text-gray-800">₹0</p>
+            <p class="text-gray-400 text-sm mt-1">Per transaction</p>
+          </div>
+        </section>
+
+        <!-- Charts -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Spending by Category</h3>
+            <div class="chart-container"><canvas id="pieChart"></canvas></div>
+          </div>
+          <div class="card p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Last 7 Days</h3>
+            <div class="chart-container"><canvas id="barChart"></canvas></div>
+          </div>
+        </section>
+
+        <!-- Search & Filter -->
+        <section class="card p-6">
+          <div class="flex flex-col sm:flex-row gap-4">
+            <input type="text" id="searchInput" oninput="render()" placeholder="Search expenses..." class="input-field flex-1">
+            <select id="filterCat" onchange="render()" class="input-field sm:w-48">
+              <option value="">All Categories</option>
+              <option value="food">Food</option>
+              <option value="travel">Travel</option>
+              <option value="bills">Bills</option>
+              <option value="shopping">Shopping</option>
+              <option value="sports">Sports</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Expense List -->
+        <section class="card p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Recent Transactions</h3>
+          <div id="list" class="space-y-3"></div>
+          <div id="empty" class="text-center py-12 text-gray-400">No expenses yet. Add your first one!</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Expense Modal -->
+  <div id="expenseModal" class="modal">
+    <div class="modal-box">
+      <h2 id="modalTitle" class="text-xl font-semibold text-gray-800 mb-6">Add Expense</h2>
+      <form id="expForm" class="space-y-4">
+        <input type="text" id="expDesc" placeholder="Description" class="input-field" required>
+        <div class="relative">
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">₹</span>
+          <input type="number" id="expAmt" placeholder="0" class="input-field pl-8" step="0.01" min="0" required>
+        </div>
+        <select id="expCat" class="input-field" required>
+          <option value="">Select category</option>
+          <option value="food">Food</option>
+          <option value="travel">Travel</option>
+          <option value="bills">Bills</option>
+          <option value="shopping">Shopping</option>
+          <option value="sports">Sports</option>
+        </select>
+        <input type="date" id="expDate" class="input-field" required>
+        <input type="hidden" id="expId">
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeModal()" class="btn-secondary flex-1">Cancel</button>
+          <button type="submit" class="btn-primary flex-1">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
